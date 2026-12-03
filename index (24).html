@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:;">
+  <title>Calculator</title>
+  <style>
+    :root {
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --bg-deep: #070913;
+      --orb-1: #2563eb;
+      --orb-2: #7c3aed;
+      --orb-3: #06b6d4;
+      --orb-4: #f97316;
+      --shell-bg: rgba(16, 20, 34, 0.34);
+      --shell-rim: rgba(255, 255, 255, 0.28);
+      --shell-inner: rgba(255, 255, 255, 0.10);
+      --text-primary: #ffffff;
+      --text-expr: rgba(255, 255, 255, 0.62);
+      --num-fill: rgba(255, 255, 255, 0.10);
+      --num-fill-press: rgba(255, 255, 255, 0.24);
+      --fn-fill: rgba(210, 225, 255, 0.19);
+      --fn-fill-press: rgba(230, 240, 255, 0.34);
+      --op-fill: rgba(255, 152, 26, 0.68);
+      --op-fill-press: rgba(255, 178, 68, 0.88);
+      --op-active-bg: rgba(255, 255, 255, 0.92);
+      --op-active-ink: #e67700;
+      --rim-top: rgba(255, 255, 255, 0.68);
+      --rim-bottom: rgba(255, 255, 255, 0.22);
+      --shadow-glass: 0 10px 24px -6px rgba(0, 0, 0, 0.42), 0 2px 6px rgba(0, 0, 0, 0.24);
+    }
+
+    body[data-scene="daylight"] {
+      --bg-deep: #cad8ee;
+      --orb-1: #60a5fa;
+      --orb-2: #c084fc;
+      --orb-3: #38bdf8;
+      --orb-4: #fb923c;
+      --shell-bg: rgba(255, 255, 255, 0.26);
+      --shell-rim: rgba(255, 255, 255, 0.72);
+      --shell-inner: rgba(255, 255, 255, 0.42);
+      --text-primary: #0f172a;
+      --text-expr: rgba(15, 23, 42, 0.56);
+      --num-fill: rgba(255, 255, 255, 0.34);
+      --num-fill-press: rgba(255, 255, 255, 0.62);
+      --fn-fill: rgba(255, 255, 255, 0.50);
+      --fn-fill-press: rgba(255, 255, 255, 0.76);
+      --op-fill: rgba(255, 145, 15, 0.78);
+      --op-fill-press: rgba(255, 166, 48, 0.94);
+      --op-active-bg: rgba(15, 23, 42, 0.88);
+      --op-active-ink: #ffb03a;
+      --rim-top: rgba(255, 255, 255, 0.92);
+      --rim-bottom: rgba(255, 255, 255, 0.48);
+      --shadow-glass: 0 10px 24px -8px rgba(30, 58, 110, 0.22), 0 2px 5px rgba(30, 58, 110, 0.12);
+    }
+
+    body[data-scene="obsidian"] {
+      --bg-deep: #040508;
+      --orb-1: #1e293b;
+      --orb-2: #0f766e;
+      --orb-3: #312e81;
+      --orb-4: #9a3412;
+      --shell-bg: rgba(10, 12, 18, 0.48);
+      --shell-rim: rgba(255, 255, 255, 0.22);
+      --shell-inner: rgba(255, 255, 255, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100dvh;
+      font-family: var(--font-display);
+      background-color: var(--bg-deep);
+      color: var(--text-primary);
+      overflow-x: hidden;
+      transition: background-color 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      position: relative;
+      padding: 20px 16px;
+    }
+
+    /* Ambient refractive wallpaper layer so clear Liquid Glass bends real light */
+    .ambient-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .aurora {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(68px);
+      opacity: 0.78;
+      will-change: transform;
+      transition: background-color 0.7s ease;
+    }
+
+    .aurora-1 {
+      width: 440px;
+      height: 440px;
+      background: var(--orb-1);
+      top: calc(50% - 310px);
+      left: calc(50% - 250px);
+      animation: driftA 16s ease-in-out infinite alternate;
+    }
+
+    .aurora-2 {
+      width: 390px;
+      height: 390px;
+      background: var(--orb-2);
+      bottom: calc(50% - 320px);
+      right: calc(50% - 240px);
+      animation: driftB 19s ease-in-out infinite alternate;
+    }
+
+    .aurora-3 {
+      width: 310px;
+      height: 310px;
+      background: var(--orb-3);
+      top: calc(50% - 60px);
+      left: calc(50% - 170px);
+      animation: driftC 14s ease-in-out infinite alternate;
+    }
+
+    .aurora-4 {
+      width: 240px;
+      height: 240px;
+      background: var(--orb-4);
+      bottom: calc(50% - 240px);
+      left: calc(50% - 40px);
+      opacity: 0.52;
+      animation: driftA 13s ease-in-out infinite alternate-reverse;
+    }
+
+    @keyframes driftA {
+      0% { transform: translate3d(-24px, -18px, 0) scale(1); }
+      100% { transform: translate3d(36px, 28px, 0) scale(1.12); }
+    }
+
+    @keyframes driftB {
+      0% { transform: translate3d(26px, 16px, 0) scale(1.06); }
+      100% { transform: translate3d(-34px, -28px, 0) scale(0.94); }
+    }
+
+    @keyframes driftC {
+      0% { transform: translate3d(-18px, 24px, 0) scale(0.95); }
+      100% { transform: translate3d(28px, -22px, 0) scale(1.1); }
+    }
+
+    /* Main Liquid Glass Chassis */
+    .device-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 392px;
+      border-radius: 52px;
+      padding: 16px 20px 26px;
+      background: var(--shell-bg);
+      backdrop-filter: blur(34px) saturate(185%);
+      -webkit-backdrop-filter: blur(34px) saturate(185%);
+      box-shadow:
+        0 32px 72px -12px rgba(0, 0, 0, 0.58),
+        0 0 0 1px var(--shell-rim),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
+        inset 0 -1.5px 2px rgba(255, 255, 255, 0.14),
+        inset 0 24px 48px var(--shell-inner);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 676px;
+      overflow: hidden;
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    /* Subtle glass refraction sheen across device frame */
+    .device-shell::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.2px;
+      background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.65) 0%,
+        rgba(255, 255, 255, 0.12) 32%,
+        rgba(255, 255, 255, 0.04) 65%,
+        rgba(255, 255, 255, 0.38) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    /* Top Water-Droplet Capsule ("ติ่งหยดน้ำ") */
+    .droplet-header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding-top: 2px;
+      height: 44px;
+      position: relative;
+      z-index: 4;
+    }
+
+    .droplet-goo-wrap {
+      filter: url(#droplet-goo);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .liquid-notch {
+      --bulge: 0;
+      --spot-x: 50%;
+      --spot-y: 35%;
+      position: relative;
+      width: 132px;
+      height: 34px;
+      border-radius: 999px;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      background:
+        radial-gradient(
+          110% 120% at var(--spot-x) var(--spot-y),
+          rgba(255, 255, 255, 0.38) 0%,
+          rgba(255, 255, 255, 0.12) 48%,
+          rgba(255, 255, 255, 0.04) 100%
+        );
+      backdrop-filter: blur(18px) saturate(205%);
+      -webkit-backdrop-filter: blur(18px) saturate(205%);
+      box-shadow:
+        0 8px 20px rgba(0, 0, 0, 0.28),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.88),
+        inset 0 -2.5px 5px rgba(255, 255, 255, 0.34),
+        inset 0 0 12px rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      will-change: transform;
+      outline: none;
+    }
+
+    .liquid-notch::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: radial-gradient(
+        circle at var(--spot-x) var(--spot-y),
+        rgba(255, 255, 255, 0.65) 0%,
+        rgba(186, 230, 253, 0.25) 45%,
+        rgba(255, 255, 255, 0) 78%
+      );
+      opacity: var(--bulge);
+      pointer-events: none;
+    }
+
+    .liquid-notch:focus-visible {
+      box-shadow:
+        0 0 0 2px rgba(255, 255, 255, 0.85),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.9);
+    }
+
+    /* Specular water bead inside top droplet */
+    .liquid-notch::before {
+      content: "";
+      position: absolute;
+      top: 4px;
+      left: 16px;
+      right: 16px;
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0));
+      pointer-events: none;
+      opacity: 0.85;
+    }
+
+    /* Secondary droplet bead that swells downward/outward on touch */
+    .droplet-bead {
+      position: absolute;
+      width: 26px;
+      height: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.14));
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.5);
+      will-change: transform, opacity;
+    }
+
+    .notch-lens-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.9), rgba(125, 211, 252, 0.35) 60%, rgba(15, 23, 42, 0.5));
+      box-shadow: inset 0 0.5px 1px rgba(255, 255, 255, 0.9);
+    }
+
+    .notch-pill-gleam {
+      width: 34px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    /* Calculator Display Region */
+    .display-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      padding: 28px 10px 22px;
+      min-height: 196px;
+      text-align: right;
+      position: relative;
+      z-index: 2;
+      touch-action: pan-y;
+    }
+
+    .expression-line {
+      width: 100%;
+      min-height: 28px;
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      color: var(--text-expr);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+      transition: color 0.3s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    .result-readout {
+      width: 100%;
+      font-size: 76px;
+      font-weight: 300;
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 2px 16px rgba(0, 0, 0, 0.14);
+      transform-origin: right bottom;
+      transition: color 0.3s ease;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    /* Liquid Glass Capsule Keypad */
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 11px;
+      position: relative;
+      z-index: 3;
+      perspective: 700px;
+    }
+
+    .glass-key {
+      --bulge: 0;
+      --spot-x: 50%;
+      --spot-y: 28%;
+      position: relative;
+      height: 60px;
+      border-radius: 999px;
+      border: 0;
+      padding: 0;
+      font-family: inherit;
+      font-size: 27px;
+      font-weight: 400;
+      color: var(--text-primary);
+      background: var(--num-fill);
+      backdrop-filter: blur(16px) saturate(190%);
+      -webkit-backdrop-filter: blur(16px) saturate(190%);
+      box-shadow:
+        var(--shadow-glass),
+        inset 0 1.5px 1.2px var(--rim-top),
+        inset 0 -2px 3.5px var(--rim-bottom),
+        inset 0 0 10px rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      will-change: transform;
+      transform-style: preserve-3d;
+      touch-action: manipulation;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Static water-droplet top crescent + dynamic press bulge dome */
+    .glass-key::before {
+      content: "";
+      position: absolute;
+      inset: 1.5px;
+      border-radius: 999px;
+      background:
+        radial-gradient(
+          92% 95% at var(--spot-x) var(--spot-y),
+          rgba(255, 255, 255, 0.72) 0%,
+          rgba(210, 238, 255, 0.26) 42%,
+          rgba(255, 255, 255, 0.04) 78%
+        );
+      opacity: calc(0.28 + var(--bulge) * 0.72);
+      pointer-events: none;
+      z-index: 0;
+      will-change: opacity;
+    }
+
+    /* Prismatic Edge Refraction Ring */
+    .glass-key::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      padding: 1.2px;
+      background: linear-gradient(
+        165deg,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(186, 230, 253, 0.34) 38%,
+        rgba(255, 255, 255, 0.08) 68%,
+        rgba(253, 210, 155, 0.42) 100%
+      );
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: calc(0.62 + var(--bulge) * 0.38);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .key-glyph {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      pointer-events: none;
+      transform: translateZ(1px);
+    }
+
+    /* Function row capsules (Backspace, AC/C, %) */
+    .glass-key--fn {
+      background: var(--fn-fill);
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    /* Operator capsules (÷, ×, −, +, =) */
+    .glass-key--op {
+      background: var(--op-fill);
+      color: #ffffff;
+      font-size: 31px;
+      font-weight: 400;
+      box-shadow:
+        0 10px 24px -6px rgba(234, 118, 0, 0.42),
+        inset 0 1.5px 1.5px rgba(255, 244, 218, 0.85),
+        inset 0 -2px 3.5px rgba(180, 68, 0, 0.38),
+        inset 0 0 12px rgba(255, 235, 195, 0.22);
+    }
+
+    .glass-key--op.is-selected {
+      background: var(--op-active-bg);
+      color: var(--op-active-ink);
+      box-shadow:
+        0 10px 26px -4px rgba(255, 168, 46, 0.48),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 4px rgba(255, 152, 26, 0.28);
+    }
+
+    .glass-key:focus-visible {
+      box-shadow:
+        0 0 0 2.5px rgba(255, 255, 255, 0.9),
+        var(--shadow-glass);
+    }
+
+    .icon-backspace {
+      width: 26px;
+      height: 26px;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .icon-plusminus {
+      width: 25px;
+      height: 25px;
+      stroke: currentColor;
+      stroke-width: 1.95;
+      fill: none;
+      stroke-linecap: round;
+    }
+
+    /* Bottom iOS Home Indicator Glass Pill */
+    .home-bar {
+      width: 132px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.42);
+      margin: 22px auto -10px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    body[data-scene="daylight"] .home-bar {
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    .svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 430px) {
+      body {
+        padding: 0;
+        align-items: stretch;
+      }
+
+      .device-shell {
+        max-width: 100%;
+        min-height: 100dvh;
+        border-radius: 0;
+        padding: max(14px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
+        box-shadow: none;
+      }
+
+      .device-shell::before {
+        display: none;
+      }
+
+      .glass-key {
+        height: clamp(60px, 15.5vw, 68px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body data-scene="aurora">
+
+  <!-- Optical SVG Filters for Liquid Droplet Surface Tension -->
+  <svg class="svg-defs" aria-hidden="true">
+    <defs>
+      <filter id="droplet-goo" x="-30%" y="-40%" width="160%" height="200%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+        <feColorMatrix in="blur" mode="matrix"
+          values="1 0 0 0 0
+                  0 1 0 0 0
+                  0 0 1 0 0
+                  0 0 0 21 -9" result="goo" />
+        <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Dynamic Wallpaper Stage Underneath Clear Glass -->
+  <div class="ambient-stage" aria-hidden="true">
+    <div class="aurora aurora-1"></div>
+    <div class="aurora aurora-2"></div>
+    <div class="aurora aurora-3"></div>
+    <div class="aurora aurora-4"></div>
+  </div>
+
+  <!-- iOS 26 Liquid Glass Calculator Shell -->
+  <main class="device-shell" aria-label="เครื่องคิดเลข">
+    <header class="droplet-header">
+      <div class="droplet-goo-wrap">
+        <span class="droplet-bead" id="dropletBead" aria-hidden="true"></span>
+        <button type="button" class="liquid-notch" id="liquidNotch" aria-label="สลับแสงพื้นหลังกระจก">
+          <span class="notch-pill-gleam" aria-hidden="true"></span>
+          <span class="notch-lens-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <section class="display-panel" id="displayPanel" aria-live="polite">
+      <div class="expression-line" id="expressionLine"></div>
+      <output class="result-readout" id="resultReadout">0</output>
+    </section>
+
+    <section class="keypad" id="keypad" role="group" aria-label="แป้นพิมพ์เครื่องคิดเลข">
+      <!-- Row 1: iOS 26 layout (Backspace, AC/C, %, ÷) -->
+      <button type="button" class="glass-key glass-key--fn" data-action="backspace" aria-label="ลบทีละหลัก">
+        <span class="key-glyph">
+          <svg class="icon-backspace" viewBox="0 0 28 24" aria-hidden="true">
+            <path d="M10.2 4.5H23a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H10.2a2.5 2.5 0 0 1-1.85-.82L3.2 12.84a1.25 1.25 0 0 1 0-1.68l5.15-5.84a2.5 2.5 0 0 1 1.85-.82Z" />
+            <path d="m14.2 9.2 5.6 5.6M19.8 9.2l-5.6 5.6" />
+          </svg>
+        </span>
+      </button>
+      <button type="button" class="glass-key glass-key--fn" data-action="clear" id="clearKey" aria-label="ล้างค่า">
+        <span class="key-glyph" id="clearGlyph">AC</span>
+      </button>
+      <button type="button" class="glass-key glass-key--fn" data-action="percent" aria-label="เปอร์เซ็นต์">
+        <span class="key-glyph">%</span>
+      </button>
+      <button type="button" class="glass-key glass-key--op" data-action="operator" data-op="÷" aria-label="หาร">
+        <span class="key-glyph">÷</span>
+      </button>
+
+      <!-- Row 2 -->
+      <button type="button" class="glass-key" data-action="digit" data-digit="7">
+        <span class="key-glyph">7</span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="8">
+        <span class="key-glyph">8</span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="9">
+        <span class="key-glyph">9</span>
+      </button>
+      <button type="button" class="glass-key glass-key--op" data-action="operator" data-op="×" aria-label="คูณ">
+        <span class="key-glyph">×</span>
+      </button>
+
+      <!-- Row 3 -->
+      <button type="button" class="glass-key" data-action="digit" data-digit="4">
+        <span class="key-glyph">4</span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="5">
+        <span class="key-glyph">5</span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="6">
+        <span class="key-glyph">6</span>
+      </button>
+      <button type="button" class="glass-key glass-key--op" data-action="operator" data-op="−" aria-label="ลบ">
+        <span class="key-glyph">−</span>
+      </button>
+
+      <!-- Row 4 -->
+      <button type="button" class="glass-key" data-action="digit" data-digit="1">
+        <span class="key-glyph">1</span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="2">
+        <span class="key-glyph">2</span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="3">
+        <span class="key-glyph">3</span>
+      </button>
+      <button type="button" class="glass-key glass-key--op" data-action="operator" data-op="+" aria-label="บวก">
+        <span class="key-glyph">+</span>
+      </button>
+
+      <!-- Row 5: iOS 26 layout (+/− bottom-left, 0, ., =) -->
+      <button type="button" class="glass-key" data-action="negate" aria-label="สลับเครื่องหมายบวกลบ">
+        <span class="key-glyph">
+          <svg class="icon-plusminus" viewBox="0 0 26 26" aria-hidden="true">
+            <path d="M7.5 5v8M3.5 9h8M19.8 5.2 6.2 20.8M14.5 18.5h8" />
+          </svg>
+        </span>
+      </button>
+      <button type="button" class="glass-key" data-action="digit" data-digit="0">
+        <span class="key-glyph">0</span>
+      </button>
+      <button type="button" class="glass-key" data-action="decimal" aria-label="จุดทศนิยม">
+        <span class="key-glyph">.</span>
+      </button>
+      <button type="button" class="glass-key glass-key--op" data-action="equals" aria-label="เท่ากับ">
+        <span class="key-glyph">=</span>
+      </button>
+    </section>
+
+    <div class="home-bar" aria-hidden="true"></div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------
+         Security-hardened constants (zero eval, strict allowlists)
+      --------------------------------------------------------- */
+      const ALLOWED_DIGITS = Object.freeze(new Set(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']));
+      const ALLOWED_OPS = Object.freeze(new Set(['+', '−', '×', '÷']));
+      const SCENES = Object.freeze(['aurora', 'daylight', 'obsidian']);
+      const MAX_INPUT_DIGITS = 9;
+
+      const expressionEl = document.getElementById('expressionLine');
+      const readoutEl = document.getElementById('resultReadout');
+      const clearGlyphEl = document.getElementById('clearGlyph');
+      const keypadEl = document.getElementById('keypad');
+      const displayPanelEl = document.getElementById('displayPanel');
+      const liquidNotchEl = document.getElementById('liquidNotch');
+      const dropletBeadEl = document.getElementById('dropletBead');
+      const opButtons = Array.from(keypadEl.querySelectorAll('[data-action="operator"]'));
+      const allKeys = Array.from(keypadEl.querySelectorAll('.glass-key'));
+
+      let sceneIndex = 0;
+
+      /* ---------------------------------------------------------
+         Deterministic Calculator State Machine (iOS 26 behavior)
+      --------------------------------------------------------- */
+      const calc = {
+        tokens: [],          // alternating [numberString, operatorSymbol, ...]
+        current: '0',        // active input buffer
+        typing: false,       // whether user is actively entering `current`
+        justEvaluated: false,
+        errorState: false,
+        lastOp: null,        // for repeated '=' presses
+        lastOperand: null,
+        settledExpr: ''      // expression shown above result after '='
+      };
+
+      function sanitizeNumericBuffer(raw) {
+        if (typeof raw !== 'string') return '0';
+        let out = '';
+        let hasDot = false;
+        let negative = false;
+        for (let i = 0; i < raw.length && out.length < 24; i++) {
+          const ch = raw[i];
+          if (i === 0 && ch === '-') {
+            negative = true;
+          } else if (ALLOWED_DIGITS.has(ch)) {
+            out += ch;
+          } else if (ch === '.' && !hasDot) {
+            hasDot = true;
+            out += '.';
+          }
+        }
+        if (!out || out === '.') out = '0';
+        return (negative && out !== '0' ? '-' : negative && hasDot ? '-' : '') + out;
+      }
+
+      function countDigits(numStr) {
+        let count = 0;
+        for (let i = 0; i < numStr.length; i++) {
+          if (ALLOWED_DIGITS.has(numStr[i])) count++;
+        }
+        return count;
+      }
+
+      function cleanPrecision(val) {
+        if (!Number.isFinite(val)) return null;
+        if (Object.is(val, -0) || val === 0) return 0;
+        return Number(val.toPrecision(12));
+      }
+
+      function formatForDisplay(rawStr) {
+        if (rawStr === 'Undefined') return 'Undefined';
+        const num = Number(rawStr);
+        if (!Number.isFinite(num)) return 'Undefined';
+
+        // Scientific notation for extreme magnitudes like iOS Calculator
+        const abs = Math.abs(num);
+        if (abs > 0 && (abs >= 1e9 || (abs < 1e-8 && !rawStr.includes('.')))) {
+          if (!calc.typing) {
+            return num.toExponential(5).replace(/\.?0+e/, 'e').replace('e+', 'e');
+          }
+        }
+
+        const isNeg = rawStr.startsWith('-');
+        const unsigned = isNeg ? rawStr.slice(1) : rawStr;
+        const parts = unsigned.split('.');
+        const intPart = parts[0] || '0';
+        const decPart = parts.length > 1 ? parts[1] : null;
+
+        const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const sign = isNeg ? '−' : '';
+        return decPart !== null ? `${sign}${groupedInt}.${decPart}` : `${sign}${groupedInt}`;
+      }
+
+      function evaluateTokens(tokenList) {
+        if (tokenList.length === 0) return 0;
+        const values = [];
+        const ops = [];
+
+        const precedence = (op) => (op === '×' || op === '÷' ? 2 : 1);
+
+        const applyTop = () => {
+          const op = ops.pop();
+          const b = values.pop();
+          const a = values.pop();
+          if (a === undefined || b === undefined) return false;
+          let res = 0;
+          if (op === '+') res = a + b;
+          else if (op === '−') res = a - b;
+          else if (op === '×') res = a * b;
+          else if (op === '÷') {
+            if (b === 0) return null;
+            res = a / b;
+          }
+          const cleaned = cleanPrecision(res);
+          if (cleaned === null) return null;
+          values.push(cleaned);
+          return true;
+        };
+
+        for (let i = 0; i < tokenList.length; i++) {
+          const tk = tokenList[i];
+          if (ALLOWED_OPS.has(tk)) {
+            while (ops.length > 0 && precedence(ops[ops.length - 1]) >= precedence(tk)) {
+              const ok = applyTop();
+              if (ok === null) return null;
+            }
+            ops.push(tk);
+          } else {
+            const parsed = Number(tk);
+            if (!Number.isFinite(parsed)) return null;
+            values.push(parsed);
+          }
+        }
+
+        while (ops.length > 0) {
+          const ok = applyTop();
+          if (ok === null) return null;
+        }
+
+        return values.length ? cleanPrecision(values[0]) : 0;
+      }
+
+      function buildExpressionText() {
+        if (calc.justEvaluated && calc.settledExpr) {
+          return calc.settledExpr;
+        }
+        if (calc.tokens.length === 0) return '';
+        const formattedTokens = calc.tokens.map((t) => (ALLOWED_OPS.has(t) ? t : formatForDisplay(t)));
+        if (calc.typing) {
+          formattedTokens.push(formatForDisplay(calc.current));
+        }
+        return formattedTokens.join(' ');
+      }
+
+      function fitReadoutSize(text) {
+        const len = text.length;
+        let size = 76;
+        if (len > 13) size = 40;
+        else if (len > 11) size = 46;
+        else if (len > 9) size = 54;
+        else if (len > 7) size = 64;
+        readoutEl.style.fontSize = `${size}px`;
+      }
+
+      function syncUI() {
+        const displayStr = calc.errorState ? 'Undefined' : formatForDisplay(calc.current);
+        readoutEl.textContent = displayStr;
+        fitReadoutSize(displayStr);
+
+        expressionEl.textContent = buildExpressionText();
+
+        // iOS 26 Clear button rule: shows 'C' when typing a non-empty entry, 'AC' otherwise
+        const showC = !calc.errorState && calc.typing && (calc.current !== '0' || calc.tokens.length > 0);
+        clearGlyphEl.textContent = showC ? 'C' : 'AC';
+
+        // Highlight active pending operator when awaiting next operand
+        const pendingOp = (!calc.typing && calc.tokens.length > 0 && ALLOWED_OPS.has(calc.tokens[calc.tokens.length - 1]))
+          ? calc.tokens[calc.tokens.length - 1]
+          : null;
+
+        for (const btn of opButtons) {
+          btn.classList.toggle('is-selected', btn.dataset.op === pendingOp);
+        }
+      }
+
+      function resetAll() {
+        calc.tokens = [];
+        calc.current = '0';
+        calc.typing = false;
+        calc.justEvaluated = false;
+        calc.errorState = false;
+        calc.lastOp = null;
+        calc.lastOperand = null;
+        calc.settledExpr = '';
+      }
+
+      function inputDigit(d) {
+        if (!ALLOWED_DIGITS.has(d)) return;
+        if (calc.errorState || calc.justEvaluated) {
+          resetAll();
+        }
+        if (!calc.typing) {
+          calc.current = d;
+          calc.typing = true;
+        } else {
+          if (countDigits(calc.current) >= MAX_INPUT_DIGITS) return;
+          if (calc.current === '0') calc.current = d;
+          else if (calc.current === '-0') calc.current = '-' + d;
+          else calc.current += d;
+        }
+        syncUI();
+      }
+
+      function inputDecimal() {
+        if (calc.errorState || calc.justEvaluated) {
+          resetAll();
+        }
+        if (!calc.typing) {
+          calc.current = '0.';
+          calc.typing = true;
+        } else if (!calc.current.includes('.')) {
+          if (countDigits(calc.current) >= MAX_INPUT_DIGITS) return;
+          calc.current += '.';
+        }
+        syncUI();
+      }
+
+      function inputOperator(op) {
+        if (!ALLOWED_OPS.has(op)) return;
+        if (calc.errorState) {
+          resetAll();
+        }
+        if (calc.justEvaluated) {
+          calc.tokens = [sanitizeNumericBuffer(calc.current), op];
+          calc.justEvaluated = false;
+          calc.typing = false;
+          calc.settledExpr = '';
+          syncUI();
+          return;
+        }
+
+        if (calc.typing) {
+          calc.tokens.push(sanitizeNumericBuffer(calc.current));
+          calc.tokens.push(op);
+          calc.typing = false;
+        } else if (calc.tokens.length === 0) {
+          calc.tokens.push(sanitizeNumericBuffer(calc.current));
+          calc.tokens.push(op);
+        } else {
+          // Replace trailing operator if user changes mind
+          calc.tokens[calc.tokens.length - 1] = op;
+        }
+        syncUI();
+      }
+
+      function inputPercent() {
+        if (calc.errorState) return;
+        const val = Number(calc.current);
+        if (!Number.isFinite(val)) return;
+
+        let nextVal = val / 100;
+        // Authentic iOS percent behavior when adding/subtracting against base value
+        if (calc.tokens.length >= 2) {
+          const lastOp = calc.tokens[calc.tokens.length - 1];
+          const prevNum = Number(calc.tokens[calc.tokens.length - 2]);
+          if ((lastOp === '+' || lastOp === '−') && Number.isFinite(prevNum)) {
+            nextVal = prevNum * (val / 100);
+          }
+        }
+        const cleaned = cleanPrecision(nextVal);
+        if (cleaned === null) {
+          calc.errorState = true;
+        } else {
+          calc.current = String(cleaned);
+          calc.typing = true;
+          calc.justEvaluated = false;
+        }
+        syncUI();
+      }
+
+      function inputNegate() {
+        if (calc.errorState) return;
+        if (calc.justEvaluated) {
+          calc.justEvaluated = false;
+          calc.settledExpr = '';
+        }
+        if (!calc.typing && calc.tokens.length > 0) {
+          calc.current = '-0';
+          calc.typing = true;
+        } else if (calc.current.startsWith('-')) {
+          calc.current = calc.current.slice(1);
+        } else {
+          calc.current = '-' + calc.current;
+        }
+        syncUI();
+      }
+
+      function inputBackspace() {
+        if (calc.errorState) {
+          resetAll();
+          syncUI();
+          return;
+        }
+        if (calc.justEvaluated) {
+          calc.justEvaluated = false;
+          calc.settledExpr = '';
+        }
+        if (!calc.typing && calc.tokens.length > 0) return;
+
+        let next = calc.current.slice(0, -1);
+        if (next === '' || next === '-' || next === '-0') {
+          next = '0';
+          calc.typing = false;
+        } else {
+          calc.typing = true;
+        }
+        calc.current = sanitizeNumericBuffer(next);
+        syncUI();
+      }
+
+      function inputClear() {
+        const isEntryClear = !calc.errorState && calc.typing && (calc.current !== '0' || calc.tokens.length > 0);
+        if (isEntryClear) {
+          // iOS 26 'C' clears only the current number being entered, keeping prior chain
+          calc.current = '0';
+          calc.typing = false;
+        } else {
+          resetAll();
+        }
+        syncUI();
+      }
+
+      function inputEquals() {
+        if (calc.errorState) {
+          resetAll();
+          syncUI();
+          return;
+        }
+
+        // Repeat last operation if pressing '=' consecutively
+        if (calc.justEvaluated && calc.lastOp && calc.lastOperand !== null) {
+          const base = sanitizeNumericBuffer(calc.current);
+          const seq = [base, calc.lastOp, calc.lastOperand];
+          const res = evaluateTokens(seq);
+          calc.settledExpr = `${formatForDisplay(base)} ${calc.lastOp} ${formatForDisplay(calc.lastOperand)}`;
+          if (res === null) {
+            calc.errorState = true;
+          } else {
+            calc.current = String(res);
+          }
+          pulseDropletNotch(0.65);
+          syncUI();
+          return;
+        }
+
+        if (calc.tokens.length === 0) return;
+
+        const finalTokens = calc.tokens.slice();
+        if (calc.typing) {
+          finalTokens.push(sanitizeNumericBuffer(calc.current));
+        } else if (ALLOWED_OPS.has(finalTokens[finalTokens.length - 1])) {
+          // e.g. "5 + =" -> "5 + 5" like iOS Calculator
+          finalTokens.push(sanitizeNumericBuffer(calc.current));
+        }
+
+        if (finalTokens.length >= 3) {
+          calc.lastOp = finalTokens[finalTokens.length - 2];
+          calc.lastOperand = finalTokens[finalTokens.length - 1];
+        }
+
+        calc.settledExpr = finalTokens
+          .map((t) => (ALLOWED_OPS.has(t) ? t : formatForDisplay(t)))
+          .join(' ');
+
+        const result = evaluateTokens(finalTokens);
+        calc.tokens = [];
+        calc.typing = false;
+        calc.justEvaluated = true;
+
+        if (result === null) {
+          calc.errorState = true;
+        } else {
+          calc.current = String(result);
+        }
+
+        pulseDropletNotch(0.85);
+        syncUI();
+      }
+
+      /* ---------------------------------------------------------
+         Liquid Glass Droplet Spring Physics Engine
+         ("กดลงไป มันก็จะนูนขึ้น รูปทรงแคปซูล")
+      --------------------------------------------------------- */
+      const activeSprings = new Set();
+      let rafRunning = false;
+      let lastFrameTime = performance.now();
+
+      function createCapsulePhysics(el, options = {}) {
+        const state = {
+          el,
+          pressed: false,
+          scaleX: 1,
+          scaleY: 1,
+          velSX: 0,
+          velSY: 0,
+          targetSX: 1,
+          targetSY: 1,
+          tx: 0,
+          ty: 0,
+          velTX: 0,
+          velTY: 0,
+          targetTX: 0,
+          targetTY: 0,
+          bulge: 0,
+          velBulge: 0,
+          targetBulge: 0,
+          stiffness: options.stiffness || 430,
+          damping: options.damping || 20,
+          bulgeScaleX: options.bulgeScaleX || 1.135,
+          bulgeScaleY: options.bulgeScaleY || 1.165,
+          onUpdate: options.onUpdate || null
+        };
+        el._liquidState = state;
+        return state;
+      }
+
+      function wakePhysics(state) {
+        activeSprings.add(state);
+        if (!rafRunning) {
+          rafRunning = true;
+          lastFrameTime = performance.now();
+          requestAnimationFrame(stepPhysics);
+        }
+      }
+
+      function stepScalar(pos, vel, target, k, c, dt) {
+        const force = (target - pos) * k;
+        const nextVel = (vel + force * dt) * Math.exp(-c * dt);
+        const nextPos = pos + nextVel * dt;
+        return [nextPos, nextVel];
+      }
+
+      function stepPhysics(now) {
+        const dt = Math.min(0.032, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        for (const s of activeSprings) {
+          [s.scaleX, s.velSX] = stepScalar(s.scaleX, s.velSX, s.targetSX, s.stiffness, s.damping, dt);
+          [s.scaleY, s.velSY] = stepScalar(s.scaleY, s.velSY, s.targetSY, s.stiffness, s.damping, dt);
+          [s.tx, s.velTX] = stepScalar(s.tx, s.velTX, s.targetTX, 360, 22, dt);
+          [s.ty, s.velTY] = stepScalar(s.ty, s.velTY, s.targetTY, 360, 22, dt);
+          [s.bulge, s.velBulge] = stepScalar(s.bulge, s.velBulge, s.targetBulge, 380, 24, dt);
+
+          const clampedBulge = Math.max(0, Math.min(1.25, s.bulge));
+          s.el.style.transform = `translate3d(${s.tx.toFixed(2)}px, ${s.ty.toFixed(2)}px, 0) scale(${s.scaleX.toFixed(4)}, ${s.scaleY.toFixed(4)})`;
+          s.el.style.setProperty('--bulge', clampedBulge.toFixed(3));
+          s.el.style.zIndex = clampedBulge > 0.08 ? '6' : '';
+
+          if (s.onUpdate) s.onUpdate(s, clampedBulge);
+
+          const settled =
+            !s.pressed &&
+            Math.abs(s.scaleX - 1) < 0.0008 &&
+            Math.abs(s.scaleY - 1) < 0.0008 &&
+            Math.abs(s.velSX) < 0.004 &&
+            Math.abs(s.velSY) < 0.004 &&
+            Math.abs(s.tx) < 0.05 &&
+            Math.abs(s.ty) < 0.05 &&
+            Math.abs(s.bulge) < 0.005;
+
+          if (settled) {
+            s.scaleX = 1;
+            s.scaleY = 1;
+            s.tx = 0;
+            s.ty = 0;
+            s.bulge = 0;
+            s.el.style.transform = '';
+            s.el.style.setProperty('--bulge', '0');
+            s.el.style.zIndex = '';
+            if (s.onUpdate) s.onUpdate(s, 0);
+            activeSprings.delete(s);
+          }
+        }
+
+        if (activeSprings.size > 0) {
+          requestAnimationFrame(stepPhysics);
+        } else {
+          rafRunning = false;
+        }
+      }
+
+      function updatePointerLensing(state, clientX, clientY, maxPull = 5.5) {
+        const rect = state.el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const relX = (clientX - rect.left) / rect.width;
+        const relY = (clientY - rect.top) / rect.height;
+        const spotX = Math.max(10, Math.min(90, relX * 100));
+        const spotY = Math.max(10, Math.min(90, relY * 100));
+        state.el.style.setProperty('--spot-x', `${spotX.toFixed(1)}%`);
+        state.el.style.setProperty('--spot-y', `${spotY.toFixed(1)}%`);
+
+        // Subtle liquid surface tension pull toward finger + upward dome lift
+        const dx = (relX - 0.5) * 2;
+        const dy = (relY - 0.5) * 2;
+        state.targetTX = Math.max(-maxPull, Math.min(maxPull, dx * maxPull));
+        state.targetTY = Math.max(-maxPull - 3, Math.min(maxPull, dy * maxPull - 3.2));
+
+        // Asymmetric droplet stretch based on finger drag
+        const stretch = Math.min(0.05, Math.abs(dx) * 0.035);
+        state.targetSX = state.bulgeScaleX + stretch;
+        state.targetSY = state.bulgeScaleY - stretch * 0.5;
+      }
+
+      // Neighbor micro-wave so surrounding liquid capsules subtly feel expansion
+      function rippleNeighbors(sourceBtn, strength = 2.2) {
+        const srcRect = sourceBtn.getBoundingClientRect();
+        const cx = srcRect.left + srcRect.width / 2;
+        const cy = srcRect.top + srcRect.height / 2;
+
+        for (const other of allKeys) {
+          if (other === sourceBtn) continue;
+          const r = other.getBoundingClientRect();
+          const ox = r.left + r.width / 2;
+          const oy = r.top + r.height / 2;
+          const dist = Math.hypot(ox - cx, oy - cy);
+          if (dist > 0 && dist < 115) {
+            const factor = (1 - dist / 115) * strength;
+            const st = other._liquidState;
+            st.velTX += ((ox - cx) / dist) * factor * 16;
+            st.velTY += ((oy - cy) / dist) * factor * 16;
+            wakePhysics(st);
+          }
+        }
+      }
+
+      // Attach press-to-bulge liquid physics to all calculator capsule keys
+      for (const btn of allKeys) {
+        let pointerHandledUntil = 0;
+        const pState = createCapsulePhysics(btn, {
+          bulgeScaleX: 1.14,
+          bulgeScaleY: 1.17,
+          stiffness: 440,
+          damping: 19
+        });
+
+        btn.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          pState.pressed = true;
+          pState.targetBulge = 1;
+          updatePointerLensing(pState, e.clientX, e.clientY, 5);
+          rippleNeighbors(btn, 2.4);
+          wakePhysics(pState);
+        });
+
+        btn.addEventListener('pointermove', (e) => {
+          if (!pState.pressed) return;
+          updatePointerLensing(pState, e.clientX, e.clientY, 6);
+          wakePhysics(pState);
+        });
+
+        const releaseKey = (shouldTrigger, e) => {
+          if (!pState.pressed) return;
+          pState.pressed = false;
+          pState.targetSX = 1;
+          pState.targetSY = 1;
+          pState.targetTX = 0;
+          pState.targetTY = 0;
+          pState.targetBulge = 0;
+          pState.velSX += 0.35;
+          pState.velSY += 0.42;
+          wakePhysics(pState);
+
+          if (shouldTrigger && e) {
+            const rect = btn.getBoundingClientRect();
+            const inside =
+              e.clientX >= rect.left - 14 &&
+              e.clientX <= rect.right + 14 &&
+              e.clientY >= rect.top - 14 &&
+              e.clientY <= rect.bottom + 14;
+            if (inside) {
+              pointerHandledUntil = performance.now() + 350;
+              dispatchKeyAction(btn);
+            }
+          }
+        };
+
+        btn.addEventListener('pointerup', (e) => releaseKey(true, e));
+        btn.addEventListener('pointercancel', () => releaseKey(false, null));
+        btn.addEventListener('click', () => {
+          if (performance.now() < pointerHandledUntil) return;
+          triggerProgrammaticBulge(btn);
+          dispatchKeyAction(btn);
+        });
+      }
+
+      // Top Water-Droplet Capsule ("ติ่งหยดน้ำ") interactive bulge + gooey bead
+      let notchPointerUntil = 0;
+      const notchState = createCapsulePhysics(liquidNotchEl, {
+        bulgeScaleX: 1.25,
+        bulgeScaleY: 1.36,
+        stiffness: 360,
+        damping: 16,
+        onUpdate: (st, b) => {
+          if (b > 0.02) {
+            const dropY = 12 + b * 14 + Math.max(0, st.ty * 1.1);
+            const dropX = st.tx * 1.15;
+            dropletBeadEl.style.opacity = String(Math.min(0.95, b * 1.1));
+            dropletBeadEl.style.transform = `translate3d(${dropX.toFixed(1)}px, ${dropY.toFixed(1)}px, 0) scale(${(0.55 + b * 0.65).toFixed(3)})`;
+          } else {
+            dropletBeadEl.style.opacity = '0';
+            dropletBeadEl.style.transform = 'translate3d(0, 0, 0) scale(0.5)';
+          }
+        }
+      });
+
+      function pulseDropletNotch(intensity = 0.8) {
+        notchState.velSX += 1.5 * intensity;
+        notchState.velSY += 2.1 * intensity;
+        notchState.velBulge += 4.5 * intensity;
+        wakePhysics(notchState);
+      }
+
+      liquidNotchEl.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0) return;
+        try { liquidNotchEl.setPointerCapture(e.pointerId); } catch (_) {}
+        notchState.pressed = true;
+        notchState.targetBulge = 1;
+        updatePointerLensing(notchState, e.clientX, e.clientY, 9);
+        notchState.targetTY = Math.max(2, notchState.targetTY + 5);
+        wakePhysics(notchState);
+      });
+
+      liquidNotchEl.addEventListener('pointermove', (e) => {
+        if (!notchState.pressed) return;
+        updatePointerLensing(notchState, e.clientX, e.clientY, 11);
+        notchState.targetTY += 4;
+        wakePhysics(notchState);
+      });
+
+      const releaseNotch = (toggleScene) => {
+        if (!notchState.pressed) return;
+        notchState.pressed = false;
+        notchState.targetSX = 1;
+        notchState.targetSY = 1;
+        notchState.targetTX = 0;
+        notchState.targetTY = 0;
+        notchState.targetBulge = 0;
+        notchState.velSY -= 0.8;
+        wakePhysics(notchState);
+
+        if (toggleScene) {
+          notchPointerUntil = performance.now() + 350;
+          sceneIndex = (sceneIndex + 1) % SCENES.length;
+          document.body.setAttribute('data-scene', SCENES[sceneIndex]);
+        }
+      };
+
+      liquidNotchEl.addEventListener('pointerup', () => releaseNotch(true));
+      liquidNotchEl.addEventListener('pointercancel', () => releaseNotch(false));
+      liquidNotchEl.addEventListener('click', () => {
+        if (performance.now() < notchPointerUntil) return;
+        pulseDropletNotch(1);
+        sceneIndex = (sceneIndex + 1) % SCENES.length;
+        document.body.setAttribute('data-scene', SCENES[sceneIndex]);
+      });
+
+      function triggerProgrammaticBulge(btn) {
+        if (!btn || !btn._liquidState) return;
+        const st = btn._liquidState;
+        st.el.style.setProperty('--spot-x', '50%');
+        st.el.style.setProperty('--spot-y', '32%');
+        st.velSX += 2.3;
+        st.velSY += 2.7;
+        st.velTY -= 42;
+        st.velBulge += 7.5;
+        rippleNeighbors(btn, 1.6);
+        wakePhysics(st);
+      }
+
+      function dispatchKeyAction(btn) {
+        const action = btn.dataset.action;
+        if (action === 'digit') inputDigit(btn.dataset.digit || '');
+        else if (action === 'decimal') inputDecimal();
+        else if (action === 'operator') inputOperator(btn.dataset.op || '');
+        else if (action === 'equals') inputEquals();
+        else if (action === 'clear') inputClear();
+        else if (action === 'backspace') inputBackspace();
+        else if (action === 'percent') inputPercent();
+        else if (action === 'negate') inputNegate();
+      }
+
+      /* ---------------------------------------------------------
+         iOS Swipe-on-Display Gesture to Delete Digit
+      --------------------------------------------------------- */
+      let swipeStartX = null;
+      let swipeStartY = null;
+      let swipeConsumed = false;
+
+      displayPanelEl.addEventListener('pointerdown', (e) => {
+        swipeStartX = e.clientX;
+        swipeStartY = e.clientY;
+        swipeConsumed = false;
+      });
+
+      displayPanelEl.addEventListener('pointermove', (e) => {
+        if (swipeStartX === null || swipeConsumed) return;
+        const dx = e.clientX - swipeStartX;
+        const dy = e.clientY - swipeStartY;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.8) {
+          swipeConsumed = true;
+          inputBackspace();
+          const bsBtn = keypadEl.querySelector('[data-action="backspace"]');
+          triggerProgrammaticBulge(bsBtn);
+        }
+      });
+
+      displayPanelEl.addEventListener('pointerup', () => {
+        swipeStartX = null;
+        swipeStartY = null;
+      });
+
+      /* ---------------------------------------------------------
+         Keyboard & Strictly Sanitized Paste Support (Zero XSS)
+      --------------------------------------------------------- */
+      const keyMap = new Map();
+      for (const btn of allKeys) {
+        if (btn.dataset.digit) keyMap.set(btn.dataset.digit, btn);
+        if (btn.dataset.op) keyMap.set(btn.dataset.op, btn);
+        if (btn.dataset.action === 'decimal') keyMap.set('.', btn);
+        if (btn.dataset.action === 'equals') keyMap.set('=', btn);
+        if (btn.dataset.action === 'backspace') keyMap.set('Backspace', btn);
+        if (btn.dataset.action === 'clear') keyMap.set('Escape', btn);
+        if (btn.dataset.action === 'percent') keyMap.set('%', btn);
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const k = e.key;
+        if (ALLOWED_DIGITS.has(k)) {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get(k));
+          inputDigit(k);
+        } else if (k === '.') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('.'));
+          inputDecimal();
+        } else if (k === '+') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('+'));
+          inputOperator('+');
+        } else if (k === '-') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('−'));
+          inputOperator('−');
+        } else if (k === '*') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('×'));
+          inputOperator('×');
+        } else if (k === '/') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('÷'));
+          inputOperator('÷');
+        } else if (k === '%') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('%'));
+          inputPercent();
+        } else if (k === 'Enter' || k === '=') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('='));
+          inputEquals();
+        } else if (k === 'Backspace') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('Backspace'));
+          inputBackspace();
+        } else if (k === 'Escape' || k === 'c' || k === 'C') {
+          e.preventDefault();
+          triggerProgrammaticBulge(keyMap.get('Escape'));
+          inputClear();
+        }
+      });
+
+      window.addEventListener('paste', (e) => {
+        if (!e.clipboardData) return;
+        e.preventDefault();
+        // Strip everything except safe numeric characters; ignore HTML/scripts completely
+        const rawText = e.clipboardData.getData('text/plain');
+        if (typeof rawText !== 'string' || !rawText) return;
+        const stripped = rawText.replace(/,/g, '').trim().slice(0, 24);
+        const safeNum = sanitizeNumericBuffer(stripped);
+        const parsed = Number(safeNum);
+        if (!Number.isFinite(parsed)) return;
+
+        if (calc.errorState || calc.justEvaluated) resetAll();
+        calc.current = String(cleanPrecision(parsed) ?? 0);
+        calc.typing = true;
+        pulseDropletNotch(0.5);
+        syncUI();
+      });
+
+      syncUI();
+    })();
+  </script>
+</body>
+</html>
